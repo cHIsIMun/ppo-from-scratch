@@ -14,6 +14,23 @@ def test_clipped_surrogate_clips_high_ratio():
     assert loss_unclipped < loss_clipped
 
 
+def test_clipped_surrogate_negative_advantage():
+    import torch
+    from ppo.ppo import clipped_surrogate
+    # ratio baixo (new < old) com vantagem negativa: o clip protege o lado inferior
+    adv = torch.tensor([-1.0])
+    old_logp = torch.tensor([0.0])
+    new_logp = torch.tensor([-1.0])  # ratio = e^-1 ~ 0.368; clip inferior = 1-0.2 = 0.8
+    loss_clipped = clipped_surrogate(new_logp, old_logp, adv, clip_eps=0.2, use_clipping=True)
+    loss_unclipped = clipped_surrogate(new_logp, old_logp, adv, clip_eps=0.2, use_clipping=False)
+    # objetivo = min(ratio*adv, clip*adv); com adv<0, min escolhe o mais negativo.
+    # ratio*adv = 0.368*(-1) = -0.368 ; clip*adv = 0.8*(-1) = -0.8 ; min = -0.8
+    # loss = -min = 0.8
+    assert torch.isclose(loss_clipped, torch.tensor(0.8), atol=1e-4)
+    # unclipped: -(ratio*adv) = -(-0.368) = 0.368
+    assert torch.isclose(loss_unclipped, torch.tensor(0.368), atol=1e-3)
+
+
 def test_act_returns_valid_action():
     agent = PPO(obs_dim=4, n_actions=2)
     a, logp, v = agent.act(np.zeros(4, dtype=np.float32))
