@@ -49,7 +49,7 @@ class PPOTrainer:
                 if done:
                     history.add(float(ep_return), ep_len)
                     ep_return, ep_len = 0.0, 0
-                    state, _ = self.env.reset(seed=self.seed + steps_done)
+                    state, _ = self.env.reset()
             _, _, last_value = self.agent.act(state)
             self.buffer.compute_returns_and_advantages(last_value=last_value)
             self.agent.update(self.buffer)
