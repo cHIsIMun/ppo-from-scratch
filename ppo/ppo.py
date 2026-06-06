@@ -22,7 +22,7 @@ class PPO:
                  clip_eps: float = 0.2, epochs: int = 10, minibatch_size: int = 64,
                  value_coef: float = 0.5, entropy_coef: float = 0.01,
                  use_clipping: bool = True, use_entropy: bool = True,
-                 hidden: int = 64):
+                 hidden: int = 64, max_grad_norm: float = 0.5):
         self.net = ActorCritic(obs_dim, n_actions, hidden)
         self.optimizer = torch.optim.Adam(self.net.parameters(), lr=lr)
         self.clip_eps = clip_eps
@@ -32,6 +32,7 @@ class PPO:
         self.entropy_coef = entropy_coef
         self.use_clipping = use_clipping
         self.use_entropy = use_entropy
+        self.max_grad_norm = max_grad_norm
 
     def act(self, obs):
         obs_t = torch.as_tensor(np.asarray(obs), dtype=torch.float32)
@@ -52,6 +53,7 @@ class PPO:
                     loss = loss - self.entropy_coef * ent
                 self.optimizer.zero_grad()
                 loss.backward()
+                torch.nn.utils.clip_grad_norm_(self.net.parameters(), self.max_grad_norm)
                 self.optimizer.step()
                 last = {"policy_loss": float(policy_loss.item()),
                         "value_loss": float(value_loss.item()),
